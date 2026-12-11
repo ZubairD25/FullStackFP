@@ -1,0 +1,28 @@
+# Dependencies and build artifacts
+node_modules/
+target/
+dist/
+bin/
+obj/
+__pycache__/
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.b64
+*kubeconfig*
+secrets.yaml
+secrets.yml
+
+# Backup manifest
+aps-backup.yaml
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
