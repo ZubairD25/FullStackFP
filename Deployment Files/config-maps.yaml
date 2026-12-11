@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bestbuy-config
+data:
+  ORDER_QUEUE_HOSTNAME: "bestbuy-sb-zd.servicebus.windows.net"
+  ORDER_QUEUE_NAME: "orders"
+  USE_WORKLOAD_IDENTITY_AUTH: "true"
+  ORDER_DB_API: "cosmosdbsql"
+  ORDER_DB_URI: "https://bestbuy-cosmos-zd.documents.azure.com:443/"
+  ORDER_DB_NAME: "bestbuy"
+  ORDER_DB_CONTAINER_NAME: "orders"
+  ORDER_DB_PARTITION_KEY: "store"
+  ORDER_DB_PARTITION_VALUE: "bestbuy"
