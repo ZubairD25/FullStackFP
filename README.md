@@ -1,0 +1,214 @@
+# CST8915 Final Project - Best Buy
+
+
+
+## Overview
+
+
+
+For this project, I used the Algonquin Pet Store application from our previous labs and modified it into a Best Buy electronics store.
+
+
+Customers can browse products and place orders. Employees can view and fulfill orders through the admin portal. The application is deployed on Azure Kubernetes Service (AKS).
+
+
+
+
+## Architecture
+
+![Best Buy Architecture](./docs/screenshots/architecture.png)
+
+
+## Application Components
+
+
+
+- **Store Front:** Allows customers to browse products and place orders.
+
+- **Store Admin:** Allows employees to manage products and fulfill orders.
+
+- **Product Service:** Manages the product catalog.
+
+- **Order Service:** Receives customer orders and sends them to Azure Service Bus.
+
+- **Makeline Service:** Receives orders from Service Bus, stores them in Cosmos DB and manages their status.
+
+## Changes Made
+
+- Changed the application branding and products to Best Buy.
+- Removed the AI service from the deployment.
+- Replaced RabbitMQ with Azure Service Bus.
+- Replaced MongoDB with Azure Cosmos DB for NoSQL.
+- Configured Azure Workload Identity.
+- Created a GitHub Actions CI/CD pipeline for all five microservices.
+- Used a Kubernetes ConfigMap for application configuration.
+- Added business analytics using Azure Data Explorer.
+
+## Azure Services
+
+### Azure Kubernetes Service
+
+I used AKS to deploy and manage the five microservices. The cluster uses two Standard\_D2as\_v4 nodes in Mexico Central.
+
+### Azure Service Bus
+
+Service Bus is used to transfer orders between the Order Service and Makeline Service. I selected the Basic tier because the application only requires a message queue.
+
+Using a managed message broker means I do not need to deploy and maintain RabbitMQ inside Kubernetes.
+
+### Azure Cosmos DB
+
+Cosmos DB stores orders and their status. I selected the serverless option because the application has a small and inconsistent workload.
+
+This also removes the need to manage a database inside Kubernetes.
+
+### Azure Workload Identity
+
+Workload Identity allows the microservices to authenticate to Service Bus and Cosmos DB without storing passwords or access keys.
+
+I used a ConfigMap for non-sensitive configuration. Kubernetes Secrets were not required for Azure authentication because I used Workload Identity instead.
+
+### Azure Data Explorer
+
+I used a free Azure Data Explorer cluster to analyze customer orders using KQL. I manually exported the order data from Cosmos DB and imported it into Azure Data Explorer.
+
+This approach is simple and inexpensive, but the analytics data does not update automatically.
+
+## CI/CD
+I created a GitHub Actions workflow that uses a matrix to build and deploy all five microservices.
+
+When changes are pushed to the main branch, the pipeline:
+
+1. Builds the Docker images.
+
+2. Pushes the images to Docker Hub.
+
+3. Restarts the Kubernetes deployments.
+
+4. Verifies that the deployments are ready.
+
+All five pipeline jobs completed successfully.
+
+## Component Links
+
+| Component | Source Code | Docker Hub | CI/CD |
+|---|---|---|---|
+| Store Front | [Code](./store-front) | [Image](https://hub.docker.com/r/zubaird25/store-front/tags) | [Pipeline](https://github.com/ZubairD25/FullStackFP/actions) |
+| Store Admin | [Code](./store-admin) | [Image](https://hub.docker.com/r/zubaird25/store-admin/tags) | [Pipeline](https://github.com/ZubairD25/FullStackFP/actions) |
+| Order Service | [Code](./order-service) | [Image](https://hub.docker.com/r/zubaird25/order-service/tags) | [Pipeline](https://github.com/ZubairD25/FullStackFP/actions) |
+| Product Service | [Code](./product-service) | [Image](https://hub.docker.com/r/zubaird25/product-service/tags) | [Pipeline](https://github.com/ZubairD25/FullStackFP/actions) |
+| Makeline Service | [Code](./makeline-service) | [Image](https://hub.docker.com/r/zubaird25/makeline-service/tags) | [Pipeline](https://github.com/ZubairD25/FullStackFP/actions) |
+
+## Deployment Instructions
+
+Prerequisites:
+- Azure CLI
+- Docker
+- kubectl
+- AKS cluster with Workload Identity enabled
+- Azure Service Bus queue
+- Azure Cosmos DB database and container
+- Managed identity with the required Azure permissions
+Connect to the AKS cluster:
+```bash
+
+az aks get-credentials --resource-group BestBuyFinalProject --name bestbuy-aks
+
+```
+
+Deploy the ConfigMap and application:
+
+```bash
+
+kubectl apply -f "Deployment Files/config-maps.yaml"
+
+kubectl apply -f "Deployment Files/aps-all-in-one.yaml"
+
+```
+Verify the deployment:
+
+```bash
+
+kubectl get pods
+
+kubectl get services
+
+```
+
+Use the external IP addresses of the Store Front and Store Admin services to access the application.
+
+For CI/CD, configure the DOCKER_USERNAME, DOCKER_PASSWORD and KUBE_CONFIG_DATA secrets in GitHub.
+
+## Business Analytics
+The business question I wanted to answer was: Which products generate the most revenue?
+
+I used actual test orders generated by the deployed application.
+
+- Total orders: 9
+- Total units ordered: 34
+- Total order value: $6,199.66
+- Average order value: $688.85
+
+Samsung monitors generated the most revenue at $3,749.85, which represents approximately 60.5% of the total order value.
+
+Samsung monitors and Logitech mice were also the most ordered products, with 15 units each.
+
+A store manager could use this information to make inventory and promotion decisions.
+
+I verified the results by comparing the number of imported orders and calculating revenue using the product price multiplied by the quantity.
+
+These results are based on a small set of test orders, not actual paid sales.
+
+## Monthly Cost Estimate
+
+The following is an estimated monthly cost for 10,000 orders using the Mexico Central region. All prices are in CAD before student credits.
+
+- AKS Free tier: $0
+- Two D2as v4 Linux worker nodes (730 hours): approximately $217
+- Managed disks: approximately $25
+- Azure Service Bus Basic (100,000 messaging operations): less than $1
+- Cosmos DB Serverless (1 GB storage and 5 million RUs): approximately $3
+- Load balancer, public IPs and networking: approximately $40
+- Azure Workload Identity: $0
+- Azure Data Explorer Free Cluster: $0
+
+**Estimated total: approximately $286 CAD per month.**
+
+The AKS worker nodes account for most of the cost. I selected managed services to reduce the amount of infrastructure that needs to be maintained.
+
+These are rough estimates using pay as you go pricing.
+
+Pricing sources:
+
+- [Azure Pricing Calculator](https://azure.microsoft.com/en-us/pricing/calculator/)
+- [VM Pricing](https://whichvm.com/azure/d2as-v4)
+- [Service Bus Pricing](https://azure.microsoft.com/en-ca/pricing/details/service-bus/)
+- [Cosmos DB Pricing](https://azure.microsoft.com/en-ca/pricing/details/cosmos-db/serverless/)
+
+
+## Screenshots
+
+[Deployment, CI/CD and analytics screenshots](./docs/screenshots)
+
+## Challenges and Troubleshooting
+
+One issue I encountered was that orders were being stored in Cosmos DB but were not appearing in the admin portal.
+
+After checking the Kubernetes logs, I found that the Makeline Service was waiting for new messages from Service Bus when the queue was empty.
+
+I added a five second timeout to the message receiver and pushed the changes to GitHub. The CI/CD pipeline automatically deployed the updated service, and the orders appeared in the admin portal.
+
+## AI Disclosure
+
+I used ChatGPT to help with Azure configuration, Kubernetes manifests, GitHub Actions, troubleshooting, KQL queries and documentation.
+
+AI helped generate and modify some of the code and configuration. I performed the deployments, tested the application and verified the results myself.
+
+## References
+- [Final Project Instructions](https://github.com/ramymohamed10/26F\_Final\_Project\_Assignment)
+
+- [Algonquin Pet Store Lab 8](https://github.com/ramymohamed10/26F\_CST8915\_Lab8)
+
+- [Lab 9 - CI/CD](https://github.com/ramymohamed10/26F\_Lab9\_CST8915)
+
+- [Azure Documentation](https://learn.microsoft.com/en-us/azure/)
