@@ -12,11 +12,14 @@ For this project, I used the Algonquin Pet Store application from our previous l
 Customers can browse products and place orders. Employees can view and fulfill orders through the admin portal. The application is deployed on Azure Kubernetes Service (AKS).
 
 
-
-
 ## Architecture
 
 ![Best Buy Architecture](./docs/screenshots/architecture.png)
+
+
+## Video Demonstration
+
+[YouTube Demo](https://youtu.be/5-rqwpWS9xI)
 
 
 ## Application Components
